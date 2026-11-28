@@ -1,7 +1,7 @@
 // Büro-Tabu: Offline-Speicher
 // Nach jeder Änderung an index.html die Versionsnummer erhöhen (v1 -> v2 ...),
 // damit alle Handys die neue Fassung laden.
-const CACHE = "buero-tabu-v2";
+const CACHE = "buero-tabu-v3";
 const FILES = [
   "./",
   "./index.html",
