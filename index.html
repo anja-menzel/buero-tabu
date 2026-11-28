@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141432">
+<title>Büro-Tabu</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Büro-Tabu">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+@font-face{font-family:Rubik;font-style:normal;font-weight:400;font-display:swap;src:url(./fonts/rubik-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Rubik;font-style:normal;font-weight:500;font-display:swap;src:url(./fonts/rubik-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Rubik;font-style:normal;font-weight:600;font-display:swap;src:url(./fonts/rubik-latin-600-normal.woff2) format("woff2")}
+</style>
+<style>
+:root{
+  --bg:#f4f5fd; --ink:#141432; --muted:#4b4d69; --surface:#ffffff; --line:#d2d5e6; --field:#ffffff; --err:#a3103a; --ok:#3d6623;
+  color-scheme: light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0e0e24; --ink:#eef0f4; --muted:#b7bbd2; --surface:#1b1c36; --line:#34364c; --field:#141432; --err:#ff8aa6; --ok:#9ccc7c; color-scheme: dark; }
+}
+:root[data-theme="dark"]{ --bg:#0e0e24; --ink:#eef0f4; --muted:#b7bbd2; --surface:#1b1c36; --line:#34364c; --field:#141432; --err:#ff8aa6; --ok:#9ccc7c; color-scheme: dark; }
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font-family:Rubik,Arial,Helvetica,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(79,130,46,.6);outline-offset:2px}
+.app{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:20px 18px 18px}
+[hidden]{display:none!important}
+
+/* Auswahl */
+#pick{display:flex;flex-direction:column;min-height:0;flex:1}
+h1{font-size:2.4rem;font-weight:600;letter-spacing:-.02em;margin:8px 0 4px;line-height:1}
+.lead{margin:0 0 16px;color:var(--muted);font-size:1rem;line-height:1.5}
+.notice{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:.95rem;line-height:1.45}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow-y:auto;padding-bottom:10px}
+.cat{border:0;border-radius:16px;min-height:104px;padding:14px 14px 12px;color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:6px;cursor:pointer;transition:transform .12s ease-out}
+.cat:active{transform:scale(.98)}
+.cat strong{font-size:1.15rem;font-weight:600;line-height:1.15}
+.cat span{font-size:.85rem}
+.cat.wide{grid-column:1 / -1;min-height:76px}
+.addbtn{margin-top:6px;border:2px dashed var(--line);background:transparent;border-radius:16px;min-height:56px;padding:12px 16px;font-weight:500;cursor:pointer}
+.sync{margin:10px 0 0;font-size:.85rem;color:var(--muted);text-align:center}
+
+/* Spiel */
+#play{flex:1;display:flex;flex-direction:column;min-height:0}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.back{background:transparent;border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer;font-size:.95rem}
+.count{font-size:.95rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;touch-action:pan-y}
+.card{position:relative;width:100%;max-width:360px;aspect-ratio:63/88;max-height:100%;background:#fff;color:#141432;border:3px solid var(--c);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 40px -18px rgba(20,20,50,.45);user-select:none;-webkit-user-select:none;will-change:transform;cursor:grab}
+.card.fly{transition:transform .28s ease-out,opacity .28s ease-out}
+.card.snap{transition:transform .2s ease-out}
+.head{background:var(--c);color:#fff;padding:22px 18px 26px;text-align:center;display:flex;flex-direction:column;gap:8px}
+.head small{font-size:.85rem;font-weight:500;letter-spacing:.04em}
+.head h2{margin:0;font-size:clamp(1.6rem,7.5vw,2.2rem);font-weight:600;line-height:1.12;letter-spacing:-.01em;hyphens:auto;overflow-wrap:anywhere;text-wrap:balance}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px 24px}
+.body p{margin:0 0 6px;text-align:center;color:#c81446;font-weight:600;font-size:.9rem;letter-spacing:.04em}
+.body ul{list-style:none;margin:0;padding:0}
+.body li{text-align:center;font-size:clamp(1.2rem,5.4vw,1.5rem);font-weight:500;padding:12px 0;border-bottom:1px solid #dcdce6;overflow-wrap:anywhere}
+.body li:last-child{border-bottom:0}
+.by{padding:0 0 12px;text-align:center;font-size:.8rem;color:#4b4d69}
+.hint{margin:14px 0 0;text-align:center;color:var(--muted);font-size:.9rem}
+.next{margin-top:10px;align-self:center;border:0;border-radius:999px;background:var(--ink);color:var(--bg);padding:12px 22px;min-height:48px;font-weight:500;cursor:pointer}
+
+/* Hinzufügen */
+#add{flex:1;overflow-y:auto}
+#add h2{font-size:1.6rem;font-weight:600;margin:6px 0 6px;letter-spacing:-.01em}
+.form{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:.95rem;font-weight:500}
+.field input,.field select{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;font-size:1rem}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+legend{font-size:.95rem;font-weight:500;margin-bottom:6px;padding:0}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.primary{border:0;border-radius:999px;background:var(--ink);color:var(--bg);padding:12px 22px;min-height:48px;font-weight:500;cursor:pointer}
+.primary:disabled{opacity:.5;cursor:default}
+.ghost{border:1px solid var(--line);background:transparent;border-radius:999px;padding:12px 20px;min-height:48px;cursor:pointer}
+.msg{margin:0;font-size:.95rem;line-height:1.45}
+.msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
+.mine{margin-top:26px}
+.mine h3{font-size:1.1rem;font-weight:600;margin:0 0 8px}
+.mine ul{list-style:none;margin:0;padding:0}
+.mine li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mine li span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mine li b{font-weight:500;overflow-wrap:anywhere}
+.mine li small{color:var(--muted);font-size:.85rem}
+.del{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;font-size:.9rem;flex-shrink:0}
+.empty{color:var(--muted);font-size:.95rem;margin:0}
+@media (prefers-reduced-motion: reduce){.card.fly,.card.snap,.cat{transition:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <section id="pick" aria-labelledby="pt">
+    <h1 id="pt">Büro-Tabu</h1>
+    <p class="lead">Wähle eine Kategorie. Wische die Karte zur Seite, um die nächste zu ziehen.</p>
+    <p class="notice" id="done" role="status" hidden></p>
+    <div class="cats" id="cats"></div>
+    <button class="addbtn" id="openAdd" type="button" hidden>Eigene Karte hinzufügen</button>
+    <p class="sync" id="sync" role="status"></p>
+  </section>
+
+  <section id="play" hidden aria-label="Karte">
+    <div class="bar">
+      <button class="back" id="back" type="button">Kategorien</button>
+      <span class="count" id="count" aria-live="polite"></span>
+    </div>
+    <div class="stage" id="stage"></div>
+    <p class="hint">Nach links oder rechts wischen für die nächste Karte</p>
+    <button class="next" id="next" type="button">Nächste Karte</button>
+  </section>
+
+  <section id="add" hidden aria-labelledby="at">
+    <div class="bar">
+      <button class="back" id="backAdd" type="button">Kategorien</button>
+    </div>
+    <h2 id="at">Eigene Karte hinzufügen</h2>
+    <p class="lead">Deine Karte ist danach für alle Mitspielenden in der gewählten Kategorie spielbar.</p>
+    <div class="form">
+      <div class="field">
+        <label for="fCat">Kategorie</label>
+        <select id="fCat"></select>
+      </div>
+      <div class="field">
+        <label for="fTerm">Begriff, der erraten werden soll</label>
+        <input id="fTerm" type="text" maxlength="40" autocomplete="off" autocapitalize="sentences">
+      </div>
+      <fieldset>
+        <legend>Drei Tabu-Wörter, die nicht gesagt werden dürfen</legend>
+        <input id="fW1" type="text" maxlength="30" autocomplete="off" aria-label="Tabu-Wort 1" class="tw">
+        <input id="fW2" type="text" maxlength="30" autocomplete="off" aria-label="Tabu-Wort 2" class="tw">
+        <input id="fW3" type="text" maxlength="30" autocomplete="off" aria-label="Tabu-Wort 3" class="tw">
+      </fieldset>
+      <p class="msg" id="fMsg" role="status"></p>
+      <div class="actions">
+        <button class="primary" id="fSave" type="button">Karte speichern</button>
+        <button class="ghost" id="fCancel" type="button">Abbrechen</button>
+      </div>
+    </div>
+    <div class="mine">
+      <h3 id="mineTitle">Deine Karten auf diesem Gerät</h3>
+      <ul id="mineList"></ul>
+    </div>
+  </section>
+</main>
+<script src="./config.js"></script>
+<script>
+const DATA = {"Büro": {"color": "#141432", "cards": [{"t": "Kaffeemaschine", "w": ["Bohnen", "Tasse", "Küche"]}, {"t": "Meeting", "w": ["Besprechung", "Termin", "Konferenzraum"]}, {"t": "Drucker", "w": ["Papier", "Toner", "Stau"]}, {"t": "Homeoffice", "w": ["Zuhause", "Laptop", "Jogginghose"]}, {"t": "Urlaubsantrag", "w": ["Freizeit", "Chef", "genehmigen"]}, {"t": "Excel", "w": ["Tabelle", "Formel", "Zelle"]}, {"t": "Feierabend", "w": ["Schluss", "nach Hause", "Arbeitstag"]}, {"t": "Post-it", "w": ["Zettel", "gelb", "kleben"]}, {"t": "Kantine", "w": ["Essen", "Mittag", "Tablett"]}, {"t": "Passwort", "w": ["Login", "geheim", "vergessen"]}, {"t": "Visitenkarte", "w": ["Name", "Telefonnummer", "Kontakt"]}, {"t": "Telefonkonferenz", "w": ["Anruf", "Einwahl", "mehrere"]}, {"t": "Weihnachtsfeier", "w": ["Dezember", "Party", "Firma"]}, {"t": "Ordner", "w": ["Akten", "Rücken", "Regal"]}]}, "Baustelle": {"color": "#4f822e", "cards": [{"t": "Bagger", "w": ["Schaufel", "graben", "Erde"]}, {"t": "Bauhelm", "w": ["Kopf", "Schutz", "gelb"]}, {"t": "Zollstock", "w": ["messen", "Meter", "klappen"]}, {"t": "Baustellenampel", "w": ["rot", "grün", "Verkehr"]}, {"t": "Bauschild", "w": ["Tafel", "Bauherr", "Projekt"]}, {"t": "Warnweste", "w": ["orange", "leuchten", "Sicherheit"]}, {"t": "Bauzaun", "w": ["Absperrung", "Gitter", "Grenze"]}, {"t": "Bautagebuch", "w": ["Notizen", "täglich", "Dokumentation"]}, {"t": "Sicherheitsschuhe", "w": ["Stahlkappe", "Füße", "Arbeitsschutz"]}, {"t": "Mettbrötchen", "w": ["Hackfleisch", "Zwiebeln", "Frühstück"]}, {"t": "Wasserwaage", "w": ["Blase", "gerade", "messen"]}, {"t": "Glasfaser", "w": ["Kabel", "Internet", "schnell"]}, {"t": "Bauverzug", "w": ["Verspätung", "Zeitplan", "Termin"]}]}, "Glasfaser": {"color": "#c81446", "cards": [{"t": "Spleißen", "w": ["verbinden", "Fasern", "Gerät"]}, {"t": "Muffe", "w": ["Gehäuse", "Verbindung", "Erde"]}, {"t": "Hausanschluss", "w": ["Keller", "Gebäude", "Leitung"]}, {"t": "Leerrohr", "w": ["Schutzrohr", "einziehen", "Kunststoff"]}, {"t": "Einblasen", "w": ["Druckluft", "Kabel", "Rohr"]}, {"t": "Tiefbau", "w": ["graben", "Bagger", "Straße"]}, {"t": "Spülbohrung", "w": ["unterirdisch", "Bohrkopf", "ohne Graben"]}, {"t": "Netzverteiler", "w": ["Kasten", "Straßenrand", "grau"]}, {"t": "Kabeltrommel", "w": ["aufwickeln", "Rolle", "Holz"]}, {"t": "Hausbegehung", "w": ["Termin", "Keller", "Besichtigung"]}, {"t": "Bandbreite", "w": ["Datenrate", "Gigabit", "Leitung"]}, {"t": "Trasse", "w": ["Strecke", "Kabelweg", "Plan"]}, {"t": "Vorvermarktung", "w": ["Quote", "Verträge", "Kunden"]}, {"t": "Infoabend", "w": ["Bürger", "Veranstaltung", "Vertrieb"]}, {"t": "Biegeradius", "w": ["Knick", "Kurve", "brechen"]}, {"t": "Mikrorohr", "w": ["klein", "Rohrverband", "bunt"]}, {"t": "Dämpfung", "w": ["Verlust", "Messung", "Dezibel"]}, {"t": "Kabelschaden", "w": ["Bagger", "kaputt", "Störung"]}]}, "Fördermittel": {"color": "#2059b8", "cards": [{"t": "Förderbescheid", "w": ["Bewilligung", "Behörde", "Zuschuss"]}, {"t": "Weiße Flecken", "w": ["unterversorgt", "Karte", "30 Mbit/s"]}, {"t": "Markterkundungsverfahren", "w": ["Anbieter", "Ausbaupläne", "Abfrage"]}, {"t": "Verwendungsnachweis", "w": ["Abrechnung", "Belege", "Prüfung"]}, {"t": "Mittelabruf", "w": ["Geld", "anfordern", "Auszahlung"]}, {"t": "Antragsfrist", "w": ["Termin", "einreichen", "Stichtag"]}, {"t": "Kofinanzierung", "w": ["Land", "Bund", "Anteil"]}, {"t": "Gigabitförderung", "w": ["Bund", "Programm", "schnelles Internet"]}, {"t": "Ausschreibung", "w": ["Vergabe", "Angebot", "Bieter"]}, {"t": "Zuwendungsempfänger", "w": ["Gemeinde", "Begünstigter", "Geld bekommen"]}, {"t": "Förderquote", "w": ["Prozent", "Anteil", "Zuschuss"]}, {"t": "Projektträger", "w": ["Behörde", "Abwicklung", "Bund"]}, {"t": "Vergaberecht", "w": ["Ausschreibung", "Regeln", "Gesetz"]}, {"t": "Graue Flecken", "w": ["Versorgung", "Lücke", "weiß"]}, {"t": "Zweckbindung", "w": ["Frist", "Nutzung", "Jahre"]}, {"t": "Rückforderung", "w": ["zurückzahlen", "Geld", "Fehler"]}, {"t": "Betreibermodell", "w": ["Netz", "verpachten", "Kommune"]}, {"t": "Vorzeitiger Maßnahmenbeginn", "w": ["Start", "Genehmigung", "vorher"]}]}, "Projektmanagement": {"color": "#7e4d08", "cards": [{"t": "Meilenstein", "w": ["Termin", "Ziel", "Etappe"]}, {"t": "Bauzeitenplan", "w": ["Termine", "Gantt", "Ablauf"]}, {"t": "Lenkungsausschuss", "w": ["Gremium", "Entscheidung", "Chefs"]}, {"t": "Nachtrag", "w": ["Mehrkosten", "Änderung", "Vertrag"]}, {"t": "Abnahme", "w": ["Übergabe", "Protokoll", "Mängel"]}, {"t": "Kick-off", "w": ["Start", "Auftakt", "Meeting"]}, {"t": "To-do-Liste", "w": ["Aufgaben", "abhaken", "erledigen"]}, {"t": "Statusbericht", "w": ["Ampel", "Fortschritt", "wöchentlich"]}, {"t": "Homes Passed", "w": ["Haushalte", "erreichbar", "Kennzahl"]}, {"t": "Deadline", "w": ["Frist", "Termin", "Abgabe"]}, {"t": "Puffer", "w": ["Reserve", "Zeit", "Sicherheit"]}, {"t": "Gantt-Diagramm", "w": ["Balken", "Zeitachse", "Planung"]}, {"t": "Ressourcen", "w": ["Personal", "Kapazität", "Mittel"]}, {"t": "Eskalation", "w": ["Problem", "Chef", "hochziehen"]}, {"t": "Lessons Learned", "w": ["Rückblick", "lernen", "Fehler"]}, {"t": "Stakeholder", "w": ["Beteiligte", "Interessen", "Betroffene"]}, {"t": "Kritischer Pfad", "w": ["Verzögerung", "Abfolge", "Netzplan"]}, {"t": "Jour fixe", "w": ["wöchentlich", "Termin", "regelmäßig"]}]}, "Büro-Humor": {"color": "#4b4d69", "cards": [{"t": "Flurfunk", "w": ["Gerücht", "Klatsch", "Kaffeeküche"]}, {"t": "Buzzword", "w": ["Modewort", "Englisch", "Marketing"]}, {"t": "Kamera aus", "w": ["Videocall", "Bild", "Jogginghose"]}, {"t": "Teams-Hintergrund", "w": ["unscharf", "Video", "virtuell"]}, {"t": "Urlaubsreif", "w": ["erholen", "erschöpft", "Ferien"]}, {"t": "Kaffeekasse", "w": ["Geld", "Dose", "leer"]}, {"t": "Mittagstief", "w": ["müde", "Essen", "Nickerchen"]}, {"t": "Aufschieberitis", "w": ["später", "Deadline", "Prokrastination"]}, {"t": "Kaffee-Junkie", "w": ["Tasse", "süchtig", "Koffein"]}, {"t": "Endlos-Meeting", "w": ["lang", "Besprechung", "kein Ende"]}, {"t": "Freitagnachmittag", "w": ["Wochenende", "leer", "früh gehen"]}, {"t": "Büropflanze", "w": ["grün", "gießen", "vertrocknet"]}, {"t": "Montagsmeeting", "w": ["Wochenstart", "müde", "Kaffee"]}, {"t": "Spülmaschine ausräumen", "w": ["Geschirr", "Küche", "niemand"]}, {"t": "Schreibtisch-Snacks", "w": ["Schublade", "Schokolade", "naschen"]}, {"t": "Mausarm", "w": ["Schmerzen", "Computer", "Handgelenk"]}, {"t": "Kaffeefleck", "w": ["Hemd", "verschüttet", "Tasse"]}, {"t": "Kabelsalat", "w": ["Durcheinander", "Stecker", "Schreibtisch"]}]}, "Weihnachten": {"color": "#7d0a2b", "cards": [{"t": "Lamettaschlacht", "w": ["Glitzer", "Baum", "werfen"]}, {"t": "Plätzchenverbot", "w": ["Kekse", "Diät", "naschen"]}, {"t": "Glühweinnase", "w": ["rot", "Weihnachtsmarkt", "Alkohol"]}, {"t": "Geschenkpapierberg", "w": ["auspacken", "Müll", "Bescherung"]}, {"t": "Rentierpullover", "w": ["Strick", "hässlich", "Geweih"]}, {"t": "Lichterkettenknoten", "w": ["entwirren", "Kabel", "Glühbirnen"]}, {"t": "Christbaumständer", "w": ["Tanne", "aufstellen", "schief"]}, {"t": "Wichtelgeschenk", "w": ["Kollegen", "losen", "Kleinigkeit"]}, {"t": "Schwiegerelternbesuch", "w": ["Familie", "Festessen", "Stress"]}, {"t": "Lebkuchenherz", "w": ["Zuckerguss", "Jahrmarkt", "Spruch"]}, {"t": "Umtauschschlange", "w": ["Geschenk", "Laden", "zurückgeben"]}, {"t": "Krippenspiel", "w": ["Kirche", "Kinder", "Josef"]}, {"t": "Gänsebratenkoma", "w": ["satt", "Sofa", "Rotkohl"]}, {"t": "Adventskalendertürchen", "w": ["Schokolade", "Dezember", "öffnen"]}, {"t": "Weihnachtsmannbart", "w": ["weiß", "Kostüm", "kratzig"]}, {"t": "Last-Minute-Geschenk", "w": ["Tankstelle", "Heiligabend", "hektisch"]}, {"t": "Schneechaos", "w": ["Straße", "Glätte", "Winterdienst"]}, {"t": "Bratapfelduft", "w": ["Ofen", "Zimt", "Küche"]}]}};
+const CFG = window.BUERO_TABU_CONFIG || {};
+const KEY = "buero-tabu-state-v3";
+const CACHE = "buero-tabu-shared-v2";
+const MINE = "buero-tabu-mine-v1";
+const cats = Object.keys(DATA);
+const $ = id => document.getElementById(id);
+const lsGet = k => { try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
+const lsSet = (k,v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+const lsDel = k => { try{ localStorage.removeItem(k); }catch(e){} };
+
+/* --- Gemeinsamer Kartenspeicher (Supabase) --- */
+const API = (CFG.supabaseUrl || "").replace(/\/+$/,"");
+const APIKEY = CFG.supabaseKey || "";
+const online = /^https:\/\/[^/]+$/.test(API) && APIKEY.length > 20;
+function headers(extra){
+  const h = Object.assign({ apikey: APIKEY, "Content-Type": "application/json" }, extra || {});
+  if(!APIKEY.startsWith("sb_")) h.Authorization = "Bearer " + APIKEY; // älterer anon-Schlüssel
+  return h;
+}
+function uuid(){
+  if(crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6]&15)|64; b[8] = (b[8]&63)|128;
+  const h = [...b].map(x => x.toString(16).padStart(2,"0")).join("");
+  return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
+}
+let mine = lsGet(MINE);
+if(!mine || typeof mine.token !== "string" || !Array.isArray(mine.ids)) mine = { token: uuid(), ids: [] };
+lsSet(MINE, mine);
+
+function clean(s, n){ return String(s == null ? "" : s).replace(/\s+/g," ").trim().slice(0, n); }
+function sanitize(rows){
+  if(!Array.isArray(rows)) return [];
+  return rows.map(r => ({ id: clean(r.id,40), cat: r.category ?? r.cat, t: clean(r.term ?? r.t,40),
+      w: (r.w || [r.tabu1, r.tabu2, r.tabu3]).map(v => clean(v,30)), at: Date.parse(r.created_at) || Number(r.at) || 0 }))
+    .filter(x => x.id && DATA[x.cat] && x.t && x.w.length === 3 && x.w.every(Boolean));
+}
+let shared = sanitize(lsGet(CACHE) || []);
+
+function sharedFor(cat){ return shared.filter(x => x.cat === cat).map(x => ({ key:"u:"+x.id, t:x.t, w:x.w, player:true })); }
+function cardsFor(cat){ return DATA[cat].cards.map((c,i) => ({ key:"b:"+i, t:c.t, w:c.w, player:false })).concat(sharedFor(cat)); }
+
+let lastLoad = 0, loading = false;
+async function loadShared(force){
+  if(!online || loading) return;
+  if(!force && Date.now() - lastLoad < 30000) return;
+  loading = true;
+  try{
+    const res = await fetch(API + "/rest/v1/cards?select=id,category,term,tabu1,tabu2,tabu3,created_at&order=created_at.desc&limit=2000",
+      { headers: headers(), cache: "no-store" });
+    if(!res.ok) throw new Error(res.status);
+    shared = sanitize(await res.json());
+    lsSet(CACHE, shared.map(x => ({ id:x.id, cat:x.cat, t:x.t, w:x.w, at:x.at })));
+    lastLoad = Date.now(); setSync("");
+    const ids = new Set(shared.map(x => x.id));
+    mine.ids = mine.ids.filter(id => ids.has(id)); lsSet(MINE, mine);
+    if(!$("pick").hidden) renderPick(null);
+    if(!$("add").hidden) renderMine();
+  }catch(e){
+    setSync(shared.length ? "Offline: Spielerkarten vom letzten Laden sind dabei." : "Spielerkarten können gerade nicht geladen werden.");
+  }finally{ loading = false; }
+}
+
+/* --- Spielstand --- */
+let st = null; // {cat, deck:[keys], pos}
+function save(){ lsSet(KEY, st); }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function lookup(cat, key){ return cardsFor(cat).find(c => c.key === key) || null; }
+function show(id){ ["pick","play","add"].forEach(s => $(s).hidden = s !== id); }
+function setSync(t){ $("sync").textContent = t || ""; }
+
+function renderPick(msg){
+  show("pick");
+  const d = $("done"); if(msg){ d.textContent = msg; d.hidden = false; } else if(msg === undefined) d.hidden = true;
+  const box = $("cats"); box.textContent = "";
+  cats.forEach((c,i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "cat" + (cats.length % 2 && i === cats.length-1 ? " wide" : "");
+    b.style.background = DATA[c].color;
+    const s = document.createElement("strong"); s.textContent = c;
+    const n = document.createElement("span"); const p = sharedFor(c).length;
+    n.textContent = (DATA[c].cards.length + p) + " Karten" + (p ? ", davon " + p + " von Mitspielenden" : "");
+    b.append(s, n); b.addEventListener("click", () => start(c)); box.append(b);
+  });
+  $("openAdd").hidden = !online;
+  loadShared(false);
+}
+
+function start(c){ st = { cat:c, deck:shuffle(cardsFor(c).map(x => x.key)), pos:0 }; save(); renderCard(); }
+
+function renderCard(dir){
+  while(st.pos < st.deck.length && !lookup(st.cat, st.deck[st.pos])) st.pos++;
+  if(st.pos >= st.deck.length){ finish(); return; }
+  show("play");
+  const c = DATA[st.cat], card = lookup(st.cat, st.deck[st.pos]);
+  $("count").textContent = "Karte " + (st.pos+1) + " von " + st.deck.length;
+  const el = document.createElement("article");
+  el.className = "card"; el.style.setProperty("--c", c.color);
+  el.setAttribute("aria-label", "Begriff: " + card.t);
+  const h = document.createElement("div"); h.className = "head";
+  const sm = document.createElement("small"); sm.textContent = st.cat;
+  const h2 = document.createElement("h2"); h2.textContent = card.t;
+  h.append(sm, h2);
+  const bd = document.createElement("div"); bd.className = "body";
+  const p = document.createElement("p"); p.textContent = "Nicht sagen";
+  const ul = document.createElement("ul");
+  card.w.forEach(w => { const li = document.createElement("li"); li.textContent = w; ul.append(li); });
+  bd.append(p, ul); el.append(h, bd);
+  if(card.player){ const by = document.createElement("div"); by.className = "by"; by.textContent = "Karte von Mitspielenden"; el.append(by); }
+  const stage = $("stage"); stage.textContent = ""; stage.append(el);
+  if(dir){ el.style.transform = "translateX(" + (dir*-40) + "px)"; el.style.opacity = "0";
+    requestAnimationFrame(() => { el.classList.add("fly"); el.style.transform = ""; el.style.opacity = ""; }); }
+  bindSwipe(el);
+}
+
+function finish(){
+  const name = st.cat, n = st.deck.length;
+  st = null; lsDel(KEY);
+  renderPick("Alle " + n + " Karten aus „" + name + "“ sind gespielt. Wähle dieselbe oder eine neue Kategorie.");
+}
+function advance(dir){ st.pos++; save(); renderCard(dir); }
+function fling(el, dir){
+  el.classList.remove("snap"); el.classList.add("fly");
+  el.style.transform = "translateX(" + (dir*120) + "%) rotate(" + (dir*14) + "deg)"; el.style.opacity = "0";
+  let done = false; const go = () => { if(!done){ done = true; advance(dir); } };
+  el.addEventListener("transitionend", go, {once:true}); setTimeout(go, 320);
+}
+function bindSwipe(el){
+  let x0 = null, y0 = 0, dx = 0, id = null;
+  el.addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId; el.classList.remove("snap","fly"); try{ el.setPointerCapture(id); }catch(_){} });
+  el.addEventListener("pointermove", e => { if(x0 === null || e.pointerId !== id) return; dx = e.clientX - x0;
+    if(Math.abs(dx) > Math.abs(e.clientY - y0)) el.style.transform = "translateX(" + dx + "px) rotate(" + (dx/20) + "deg)"; });
+  const end = () => { if(x0 === null) return; x0 = null;
+    if(Math.abs(dx) > Math.min(90, el.offsetWidth*0.25)) fling(el, dx > 0 ? 1 : -1);
+    else { el.classList.add("snap"); el.style.transform = ""; } };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+}
+
+/* --- Eigene Karten --- */
+function fillCats(){ const s = $("fCat"); if(s.options.length) return;
+  cats.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; s.append(o); }); }
+function setMsg(t, kind){ const m = $("fMsg"); m.textContent = t || ""; m.className = "msg" + (kind ? " " + kind : ""); }
+function clearForm(){ ["fTerm","fW1","fW2","fW3"].forEach(i => $(i).value = ""); }
+function openAdd(){ fillCats(); setMsg(""); show("add"); renderMine(); loadShared(true); }
+
+function renderMine(){
+  const list = $("mineList"); list.textContent = "";
+  const own = new Set(mine.ids);
+  const rows = shared.filter(x => own.has(x.id)).sort((a,b) => b.at - a.at);
+  if(!rows.length){ const p = document.createElement("p"); p.className = "empty"; p.textContent = "Noch keine eigenen Karten auf diesem Gerät."; list.append(p); return; }
+  rows.forEach(x => {
+    const li = document.createElement("li"); const sp = document.createElement("span");
+    const b = document.createElement("b"); b.textContent = x.t;
+    const sm = document.createElement("small"); sm.textContent = x.cat + ": " + x.w.join(", ");
+    sp.append(b, sm);
+    const del = document.createElement("button"); del.type = "button"; del.className = "del"; del.textContent = "Löschen";
+    del.setAttribute("aria-label", "Karte „" + x.t + "“ löschen");
+    del.addEventListener("click", () => removeCard(x.id, del));
+    li.append(sp, del); list.append(li);
+  });
+}
+
+let writing = false;
+async function saveCard(){
+  if(writing) return;
+  if(!navigator.onLine){ setMsg("Zum Speichern brauchst du eine Internetverbindung.", "err"); return; }
+  const cat = $("fCat").value, t = clean($("fTerm").value, 40);
+  const w = ["fW1","fW2","fW3"].map(i => clean($(i).value, 30));
+  if(!t){ setMsg("Bitte gib den Begriff ein.", "err"); $("fTerm").focus(); return; }
+  const miss = w.findIndex(v => !v);
+  if(miss >= 0){ setMsg("Bitte gib alle drei Tabu-Wörter ein.", "err"); $("fW" + (miss+1)).focus(); return; }
+  if(cardsFor(cat).some(c => c.t.toLowerCase() === t.toLowerCase())){ setMsg("„" + t + "“ gibt es in dieser Kategorie schon.", "err"); return; }
+  const id = uuid();
+  writing = true; $("fSave").disabled = true; setMsg("Wird gespeichert …");
+  try{
+    const res = await fetch(API + "/rest/v1/cards", { method:"POST", headers: headers({ Prefer:"return=minimal" }),
+      body: JSON.stringify({ id, category:cat, term:t, tabu1:w[0], tabu2:w[1], tabu3:w[2], owner_token: mine.token }) });
+    if(!res.ok){ const txt = await res.text().catch(() => ""); throw new Error(/limit/i.test(txt) ? "limit" : String(res.status)); }
+    mine.ids.push(id); lsSet(MINE, mine);
+    shared.unshift({ id, cat, t, w, at: Date.now() });
+    lsSet(CACHE, shared);
+    clearForm(); setMsg("Gespeichert. „" + t + "“ ist jetzt in „" + cat + "“ für alle spielbar.", "ok");
+    renderMine(); $("fTerm").focus();
+  }catch(e){
+    setMsg(e.message === "limit" ? "Das Kartenlimit ist erreicht. Bitte die Spielleitung fragen." : "Speichern hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.", "err");
+  }finally{ writing = false; $("fSave").disabled = false; }
+}
+
+async function removeCard(id, btn){
+  if(writing) return;
+  writing = true; btn.disabled = true;
+  try{
+    const res = await fetch(API + "/rest/v1/rpc/delete_own_card", { method:"POST", headers: headers(), body: JSON.stringify({ p_id:id, p_token: mine.token }) });
+    if(!res.ok) throw new Error(res.status);
+    shared = shared.filter(x => x.id !== id); mine.ids = mine.ids.filter(x => x !== id);
+    lsSet(MINE, mine); lsSet(CACHE, shared); renderMine();
+  }catch(e){ btn.disabled = false; setMsg("Löschen hat nicht geklappt. Prüfe die Verbindung.", "err"); }
+  finally{ writing = false; }
+}
+
+$("back").addEventListener("click", () => renderPick());
+$("backAdd").addEventListener("click", () => renderPick());
+$("fCancel").addEventListener("click", () => { clearForm(); renderPick(); });
+$("openAdd").addEventListener("click", openAdd);
+$("fSave").addEventListener("click", saveCard);
+$("next").addEventListener("click", () => { const el = document.querySelector(".card"); if(el) fling(el, 1); });
+window.addEventListener("online", () => loadShared(true));
+
+const saved = lsGet(KEY);
+if(saved && DATA[saved.cat] && Array.isArray(saved.deck) && saved.pos < saved.deck.length){ st = saved; renderCard(); loadShared(true); }
+else renderPick();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
+}
+</script>
+</body>
+</html>

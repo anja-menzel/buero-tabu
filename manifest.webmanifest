@@ -1,0 +1,17 @@
+{
+  "name": "Büro-Tabu",
+  "short_name": "Büro-Tabu",
+  "description": "Tabu-Kartenspiel mit Begriffen aus Büro, Baustelle, Glasfaser, Fördermitteln, Projektmanagement und Weihnachten.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f5fd",
+  "theme_color": "#141432",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
