@@ -4,6 +4,6 @@
 // NIEMALS den Secret Key (sb_secret_…) oder den service_role-Schlüssel hier eintragen!
 // Bleiben die Felder leer, läuft das Spiel ohne „Eigene Karte hinzufügen“.
 window.BUERO_TABU_CONFIG = {
-  supabaseUrl: "",   // z. B. "https://abcdefghijklmnop.supabase.co"
-  supabaseKey: ""    // z. B. "sb_publishable_…"
+  supabaseUrl: "https://usjbdbguvcjkazjdxutt.supabase.co",   // z. B. "https://abcdefghijklmnop.supabase.co"
+  supabaseKey: "sb_publishable_L7RZFEFYj52QbCrGndua0A_Ekphbkw0"    // z. B. "sb_publishable_…"
 };
